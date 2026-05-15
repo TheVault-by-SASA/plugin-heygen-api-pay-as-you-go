@@ -3,6 +3,13 @@
 Install this Codex plugin from GitHub and follow its README:
 https://github.com/TheVault-by-SASA/plugin-heygen-api-pay-as-you-go
 
+## Creator Copy
+
+```text
+Install this Codex plugin from GitHub and follow its README:
+https://github.com/TheVault-by-SASA/plugin-heygen-api-pay-as-you-go
+```
+
 Local Codex plugin for HeyGen Direct API usage. This path uses a HeyGen API key and bills against each client's HeyGen API Pay-As-You-Go wallet, not the OAuth MCP/web-plan credit pool.
 
 Keep the official HeyGen OAuth plugin connected to the SASA account for normal use. Use this plugin when a specific client must pay from their own HeyGen API account.
