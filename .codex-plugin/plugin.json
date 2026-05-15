@@ -1,0 +1,43 @@
+{
+  "name": "heygen-api-pay-as-you-go",
+  "version": "0.1.2",
+  "description": "Use HeyGen Direct API with per-client Pay-As-You-Go API balances from Codex.",
+  "author": {
+    "name": "SASA Local Codex Workspace",
+    "email": "local@example.invalid",
+    "url": "https://developers.heygen.com/"
+  },
+  "homepage": "https://developers.heygen.com/",
+  "repository": "https://github.com/heygen-com/heygen-cli",
+  "license": "Apache-2.0",
+  "keywords": [
+    "heygen",
+    "direct-api",
+    "pay-as-you-go",
+    "video-generation",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "HeyGen API Pay-As-You-Go",
+    "shortDescription": "Generate and manage HeyGen videos using API-key billing.",
+    "longDescription": "Connects Codex to HeyGen's Direct API path, which bills against each client's HeyGen API Pay-As-You-Go wallet instead of the OAuth MCP/web-plan credit pool. Includes local scripts for per-client encrypted API key setup, project-local client defaults, account checks, video-agent generation, voice-note-to-avatar video creation, avatar or image video creation, polling, listing, and downloads.",
+    "developerName": "SASA Local Codex Workspace",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://www.heygen.com/",
+    "privacyPolicyURL": "https://www.heygen.com/privacy",
+    "termsOfServiceURL": "https://www.heygen.com/terms",
+    "defaultPrompt": [
+      "Ask which client is generating before using HeyGen API Pay-As-You-Go.",
+      "List a client's HeyGen avatars and voice IDs.",
+      "Create a HeyGen Avatar V video from a voice note only after I confirm the quoted price."
+    ],
+    "brandColor": "#12BCEB"
+  }
+}
