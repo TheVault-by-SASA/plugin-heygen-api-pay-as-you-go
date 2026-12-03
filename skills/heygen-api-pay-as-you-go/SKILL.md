@@ -1,6 +1,6 @@
 ---
 name: heygen-api-pay-as-you-go
-description: Use HeyGen Direct API Pay-As-You-Go from Codex through API-key authenticated local scripts. Use when the user wants per-client HeyGen API wallet billing, prompt-to-video generation, voice-note-to-avatar video generation, avatar/image video generation, video polling, downloading, listing avatars/voices/styles, or checking API balance outside the OAuth HeyGen MCP plugin.
+description: Use HeyGen Direct API Pay-As-You-Go from Codex through API-key authenticated local scripts. Use when the user wants per-client HeyGen API wallet billing, prompt-to-video generation, voice-note-to-avatar video generation, avatar/image video generation, video translation, video polling, downloading, listing avatars/voices/styles, or checking API balance outside the OAuth HeyGen MCP plugin.
 ---
 
 # HeyGen API Pay-As-You-Go
@@ -20,7 +20,7 @@ Do not assume the client from the folder, from past conversation, or from a glob
 Ask one question at a time. Do not send a batch form. The required order is:
 
 1. Client.
-2. Clone/avatar ID. Ask for the `avatar_id` / clone ID. If the user does not remember, offer to list the client's avatars and looks.
+2. Clone/avatar ID or base look ID. Ask for the `avatar_id` / clone ID. For creating a new look, use a base look ID when available; if the user does not remember, offer to list the client's avatars and looks.
 3. Voice ID, only when needed. If the client's default voice is saved, use it after confirming. If missing or the user wants another voice, ask for the voice ID or list voices.
 4. Input type: voice note/audio file, final script/text, prompt-to-video, or raw API body.
 5. Pipeline/render choice: Avatar V, Avatar IV, Seedance/external b-roll, or a combined workflow. Never assume Avatar V or Seedance.
@@ -49,6 +49,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pa
 - OAuth MCP usage is separate and charges the web plan premium credit pool.
 - Published/current observed baseline for Digital Twin 1080p video is about USD 4.00 per generated minute, billed by generated seconds. Treat this as the default quote rate unless HeyGen docs or a user-provided rate says otherwise.
 - Avatar V may be selected with `engine.type = "avatar_v"` when the avatar look supports it. If HeyGen later publishes a distinct Avatar V rate, use that rate in the quote.
+- Video Translation Speed is currently USD 0.0333 per source second per target language. Precision is USD 0.0667 per source second per target language. Re-check official pricing when a quote is high-value or the published rate may have changed.
 
 ## Mandatory Price And Confirmation Gate
 
@@ -57,10 +58,12 @@ Before any paid generation work, always give the user a price quote and ask for 
 Do not call these commands until after the user confirms the quoted price and configuration:
 
 - `asset-create`
+- `avatar-look-create`
 - `avatar-audio-create`
 - `avatar-text-create`
 - `video-create`
 - `video-agent-create`
+- `video-translation-create`
 - any `raw` command that creates, translates, lip-syncs, synthesizes speech, or otherwise spends API wallet balance
 
 Allowed before confirmation:
@@ -69,7 +72,10 @@ Allowed before confirmation:
 - `price-audio`
 - `price-text`
 - `price-duration`
+- `price-translation`
 - read-only discovery commands such as `avatars-list`, `avatar-looks-list`, `voices-list`, `styles-list`, `video-get`, and `video-list`
+- `avatar-look-plan`, which builds the request preview without uploading reference images or creating a look
+- `video-translation-plan`, `video-translation-languages`, `video-translation-get`, and `video-translation-list`
 
 Quote format should include:
 
@@ -157,11 +163,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pa
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" price-audio -Client "farallon" -FilePath "E:\path\voice.wav" -Engine avatar_v -AspectRatio "16:9" -Resolution 1080p
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" price-text -Client "farallon" -Text "Script to speak" -Engine avatar_v -AspectRatio "16:9" -Resolution 1080p
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" price-duration -Client "farallon" -ExpectedSeconds 30 -Engine avatar_v -AspectRatio "16:9" -Resolution 1080p
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" price-translation -Client "farallon" -ExpectedSeconds 20 -OutputLanguage "Spanish (Spain)" -TranslationMode speed
 
 # List discovery resources
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" styles-list -Client "farallon"
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" avatars-list -Client "farallon" -Ownership private -Limit 20
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" voices-list -Client "farallon" -VoiceType private -Limit 20
+
+# Plan and create a new look for an existing avatar
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" avatar-look-plan -Client "farallon" -Name "Farallon - Kitchen Tour Look" -AvatarId "<base-look-id>" -Prompt "Same person, elegant blazer, luxury kitchen background, warm natural light" -ReferenceImagePath "E:\path\kitchen-reference.jpg"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" avatar-look-create -Client "farallon" -Name "Farallon - Kitchen Tour Look" -AvatarId "<base-look-id>" -Prompt "Same person, elegant blazer, luxury kitchen background, warm natural light" -ReferenceImagePath "E:\path\kitchen-reference.jpg" -ConfirmSpend
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" avatar-look-get -Client "farallon" -AvatarId "<new-look-id>"
 
 # Audio-based avatar video after confirmation
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" avatar-audio-create -Client "farallon" -FilePath "E:\path\voice.wav" -AvatarId "<avatar-id-or-clone-id>" -Engine avatar_v -AspectRatio "16:9" -Resolution 1080p -Title "Title" -Wait -OutputPath "E:\path\video.mp4"
@@ -178,19 +190,46 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pa
 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" video-download -VideoId "<video-id>"
 ```
 
+## Video Translation Workflow
+
+Use this when the user wants an existing video dubbed into another language with cloned voice and lip-sync.
+
+1. Confirm the client and source video.
+2. Run `video-translation-languages` and use HeyGen's exact target-language name.
+   Use the same exact-name rule for `InputLanguage`; pass `Spanish`, not `es`.
+3. Determine the source duration or the selected `StartTime`/`EndTime` segment duration.
+4. Run `price-translation` with the duration, target languages, and `speed` or `precision` mode.
+5. Run `video-translation-plan` to preview the exact v3 request and obtain an idempotency key.
+6. Present the cost and configuration, then wait for explicit approval.
+7. Only after approval, run `video-translation-create` with the same `-IdempotencyKey` and `-ConfirmSpend`.
+8. Use `-Wait` for a one-off job. Use `-OutputPath` for one target language or `-OutputDirectory` for a batch.
+9. Poll later with `video-translation-get`, list jobs with `video-translation-list`, or retrieve outputs with `video-translation-download`.
+
+```powershell
+# Read-only discovery and quote
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" video-translation-languages -Client "farallon"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" price-translation -Client "farallon" -ExpectedSeconds 20 -OutputLanguage "Spanish (Spain)" -TranslationMode speed
+
+# Non-spending plan
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" video-translation-plan -Client "farallon" -VideoUrl "https://example.com/source.mp4" -OutputLanguage "Spanish (Spain)" -TranslationMode speed -ExpectedSeconds 20
+
+# Billable request only after explicit approval
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" video-translation-create -Client "farallon" -VideoUrl "https://example.com/source.mp4" -OutputLanguage "Spanish (Spain)" -TranslationMode speed -ExpectedSeconds 20 -IdempotencyKey "<key-from-plan>" -ConfirmSpend -Wait -OutputPath "E:\path\translated.mp4"
+```
+
 ## Workflow
 
 1. Ask which client is generating.
 2. Resolve the client with `client-show -Client <client>`.
 3. Ask for the clone/avatar ID, or list avatars if the user does not remember.
 4. Ask for voice ID only if needed and not saved for the client.
-5. Ask whether the input is a voice note, final script/text, prompt-to-video, or raw API job.
+5. Ask whether the input is a voice note, final script/text, prompt-to-video, source video for translation, new avatar look, or raw API job.
 6. Ask whether this is Avatar V, Avatar IV, Seedance/external b-roll, or a combined workflow. Do not assume.
 7. Collect only the remaining configuration needed to quote: aspect ratio, resolution, duration or duration estimate, output path, and whether to download locally.
 8. Run `me` if wallet balance is relevant or not already known.
-9. Run the matching price command. For audio, use `price-audio` before uploading the audio. For text/script, use `price-text`; if it is a creative prompt rather than final script, ask for target duration or use `price-duration`.
+9. Run the matching price command. For audio, use `price-audio` before uploading the audio. For text/script, use `price-text`; if it is a creative prompt rather than final script, ask for target duration or use `price-duration`. For translation, use `price-translation` once the source or selected-segment duration and target-language count are known.
 10. Present the price quote and configuration in chat, then wait for the user's explicit confirmation.
-11. After confirmation, run the creation command. Use `avatar-audio-create` for voice notes and `avatar-text-create` for scripts. Use `video-agent-create` only after a target duration quote when HeyGen should script and compose the video.
+11. After confirmation, run the creation command. Use `avatar-audio-create` for voice notes, `avatar-text-create` for scripts, `video-translation-create -ConfirmSpend` for source-video translation, and `avatar-look-create -ConfirmSpend` for new avatar looks. Use `video-agent-create` only after a target duration quote when HeyGen should script and compose the video.
 12. Use `-Wait` for one-off jobs unless the user asks to run asynchronously.
 13. For completed videos, report the `video_page_url`, local file path when downloaded, video ID, final duration, and actual wallet change when checked.
 
@@ -226,12 +265,46 @@ Use this when the user provides final words for the avatar to speak.
 
 For creative prompt-to-video requests where the script is not final, do not treat prompt length as duration. Ask for target duration first, then quote with `price-duration`.
 
+## Avatar Look Creation Workflow
+
+Use this when the user wants a new look, outfit, pose, background, or style for an existing avatar. HeyGen's v3 API creates looks with `POST /v3/avatars` and `type = "prompt"`. To keep identity consistent, pass the existing base look as `-AvatarId`; reference images can be added as local paths, HTTPS URLs, or existing asset IDs.
+
+1. Confirm the client.
+2. Identify the base look ID. If the user only has an avatar group ID, try `avatar-looks-list`; if HeyGen does not return looks, ask the user for the look ID from the dashboard before creating.
+3. Ask for a concise name for the new look.
+4. Ask for the look prompt: outfit, setting/background, pose, expression, lighting, and brand style.
+5. Add up to 3 reference images using `-ReferenceImagePath`, `-ReferenceImageUrl`, or `-ReferenceImageAssetId`.
+6. Run `avatar-look-plan` first. This does not upload images and does not create a look.
+7. Present the exact plan and ask for explicit confirmation.
+8. Only after confirmation, run `avatar-look-create` with `-ConfirmSpend`.
+9. Report the returned `avatar_item.id` as the new look ID. Use `avatar-look-get` to check status and supported engines.
+
+Example:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" avatar-look-plan -Client "laura-almeyda" -Name "Laura - Luxury Listing Look" -AvatarId "<base-look-id>" -Prompt "Same person, professional realtor, cream blazer, bright luxury kitchen background, warm natural light, trustworthy smile" -ReferenceImagePath "E:\SASA SOCIAL\Laura Almeyda\CONTENT\reference.jpg"
+```
+
+After the user confirms:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\plugins\heygen-api-pay-as-you-go\scripts\heygen-api.ps1" avatar-look-create -Client "laura-almeyda" -Name "Laura - Luxury Listing Look" -AvatarId "<base-look-id>" -Prompt "Same person, professional realtor, cream blazer, bright luxury kitchen background, warm natural light, trustworthy smile" -ReferenceImagePath "E:\SASA SOCIAL\Laura Almeyda\CONTENT\reference.jpg" -ConfirmSpend
+```
+
 ## Current API Notes
 
 - v3 is HeyGen's active API platform.
+- Avatar creation endpoint: `POST /v3/avatars`.
+- New looks for an existing avatar use `type = "prompt"` plus a base `avatar_id`; optional `reference_images` can use URL or asset ID inputs.
 - Video Agent endpoint: `POST /v3/video-agents`.
 - Video status endpoint: `GET /v3/videos/{video_id}`.
 - Asset upload endpoint: `POST /v3/assets`.
 - Current user and wallet endpoint: `GET /v3/users/me`.
+- Video translation endpoints: `GET/POST /v3/video-translations`, `GET /v3/video-translations/{video_translation_id}`, and `GET /v3/video-translations/languages`.
 - The official HeyGen CLI is preferred if installed, but this plugin wrapper works directly on Windows without requiring WSL.
 - This wrapper does not replace the official OAuth HeyGen plugin. OAuth can remain connected to SASA's main account; this plugin is the per-client Direct API path.
+
+
+## Version 0.2.0 API routing
+
+Read ../../UNIVERSAL.md and ../../contracts/ENDPOINTS.md before selecting a model. Use the universal runner for current model endpoints and inspect its contract command before assembling requests. Avatar 6 and Voice 1 controls and polling paths differ from older application APIs. Preserve the explicitly selected client throughout every request. Reuse a client already identified in this chat. Review current pricing before approving generation.
